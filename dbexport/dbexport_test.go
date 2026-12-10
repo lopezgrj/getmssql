@@ -426,7 +426,7 @@ func TestBuildSelectQuery_FieldsFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !strings.HasPrefix(query, "SELECT foo, bar FROM [mytable]") {
+	if !strings.HasPrefix(query, "SELECT [foo], [bar] FROM [mytable]") {
 		t.Errorf("Unexpected query: %s", query)
 	}
 }

@@ -20,7 +20,7 @@
 
 ## Prerequisites
 
-- Go 1.23 or newer
+- Go 1.27.5 or newer
 - Access to a Microsoft SQL Server instance
 
 ## Setup
@@ -91,26 +91,26 @@ Table 'mytable' data written to mytable.csv in 1.8s
 ### Example: Download to SQLite3
 ```
 $ go run main.go download --format=sqlite3 mytable
-Table 'mytable' already exists in output.sqlite3. Delete and recreate? (y/N): y
+Table 'mytable' already exists in mytable.sqlite3. Delete and recreate? (y/N): y
 Table 'mytable' dropped.
 Downloaded 10000 rows...
 ... (progress updates) ...
-Table 'mytable' data written to output.sqlite3 (table: mytable) in 4.2s
+Table 'mytable' data written to mytable.sqlite3 (table: mytable) in 4.2s
 ```
 
 ### Example: Download to DuckDB
 ```
 $ go run main.go download --format=duckdb mytable
-Table 'mytable' already exists in output.duckdb. Delete and recreate? (y/N): y
+Table 'mytable' already exists in mytable.duckdb. Delete and recreate? (y/N): y
 Table 'mytable' dropped.
 Downloaded 10000 rows...
 ... (progress updates) ...
-Table 'mytable' data written to output.duckdb (table: mytable) in 4.2s
+Table 'mytable' data written to mytable.duckdb (table: mytable) in 4.2s
 ```
 
 ## Output
 
-- Output file is named after the table (e.g., `mytable.json`, `mytable.csv`, `mytable.tsv`, `output.sqlite3` for SQLite3, or `output.duckdb` for DuckDB)
+- Output file is named after the lowercased table (e.g., `mytable.json`, `mytable.csv`, `mytable.tsv`, `mytable.sqlite3`, or `mytable.duckdb`)
 - JSON output is formatted for readability
 - SQLite3 and DuckDB output create or overwrite a table in their respective databases (with confirmation)
 

@@ -20,3 +20,13 @@ func TestDownload_Help(t *testing.T) {
 		t.Errorf("expected help output for download, got: %s", out)
 	}
 }
+
+func TestDownload_UnsupportedFormat(t *testing.T) {
+	originalFormat := downloadFormat
+	downloadFormat = "xml"
+	defer func() { downloadFormat = originalFormat }()
+	err := downloadCmd.RunE(downloadCmd, []string{"mytable"})
+	if err == nil {
+		t.Fatal("expected unsupported format error")
+	}
+}

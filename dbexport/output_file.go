@@ -2,6 +2,7 @@ package dbexport
 
 import (
 	"database/sql"
+	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -26,12 +27,19 @@ func WriteFileOutput(rows *sql.Rows, cols []string, table string, asTSV, asCSV b
 	defer file.Close()
 
 	rowCount := 0
-	if asCSV {
-		file.WriteString(strings.Join(cols, "||") + "\n")
-	} else if asTSV {
-		file.WriteString(strings.Join(cols, "\t") + "\n")
-	} else {
-		file.WriteString("[")
+	csvWriter := csv.NewWriter(file)
+	if asTSV {
+		csvWriter.Comma = '\t'
+	}
+	if asCSV || asTSV {
+		if err := csvWriter.Write(cols); err != nil {
+			return fmt.Errorf("error writing output header: %w", err)
+		}
+	}
+	if !asCSV && !asTSV {
+		if _, err := file.WriteString("["); err != nil {
+			return fmt.Errorf("error writing output: %w", err)
+		}
 	}
 	first := true
 	for rows.Next() {
@@ -51,7 +59,9 @@ func WriteFileOutput(rows *sql.Rows, cols []string, table string, asTSV, asCSV b
 					rowVals = append(rowVals, fmt.Sprintf("%v", v))
 				}
 			}
-			file.WriteString(strings.Join(rowVals, "||") + "\n")
+			if err := csvWriter.Write(rowVals); err != nil {
+				return fmt.Errorf("error writing CSV/TSV row: %w", err)
+			}
 		} else if asTSV {
 			var rowVals []string
 			for _, colName := range cols {
@@ -67,22 +77,42 @@ func WriteFileOutput(rows *sql.Rows, cols []string, table string, asTSV, asCSV b
 					rowVals = append(rowVals, fmt.Sprintf("%v", v))
 				}
 			}
-			file.WriteString(strings.Join(rowVals, "\t") + "\n")
+			if err := csvWriter.Write(rowVals); err != nil {
+				return fmt.Errorf("error writing CSV/TSV row: %w", err)
+			}
 		} else {
 			if !first {
-				file.WriteString(",")
+				if _, err := file.WriteString(","); err != nil {
+					return fmt.Errorf("error writing JSON output: %w", err)
+				}
 			}
 			first = false
-			jsonBytes, _ := json.Marshal(rowMap)
-			file.Write(jsonBytes)
+			jsonBytes, err := json.Marshal(rowMap)
+			if err != nil {
+				return fmt.Errorf("error encoding JSON row: %w", err)
+			}
+			if _, err := file.Write(jsonBytes); err != nil {
+				return fmt.Errorf("error writing JSON output: %w", err)
+			}
 		}
 		rowCount++
 		if rowCount%1000 == 0 {
 			fmt.Printf("\rDownloaded %d rows...", rowCount)
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("row error: %w", err)
+	}
+	if asCSV || asTSV {
+		csvWriter.Flush()
+		if err := csvWriter.Error(); err != nil {
+			return fmt.Errorf("error flushing output: %w", err)
+		}
+	}
 	if !asCSV && !asTSV {
-		file.WriteString("]")
+		if _, err := file.WriteString("]"); err != nil {
+			return fmt.Errorf("error writing JSON output: %w", err)
+		}
 	}
 	fmt.Printf("\rTotal rows downloaded: %d\n", rowCount)
 	elapsed := time.Since(start)

@@ -30,7 +30,7 @@ func DownloadTableWithWriters(
 
 	// Get total row count
 	var totalRows int
-	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM [%s]", table)
+	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM %s", quoteTableIdentifier(table))
 	err = db.QueryRow(countQuery).Scan(&totalRows)
 	if err != nil {
 		return fmt.Errorf("could not get total row count: %w", err)
@@ -78,6 +78,7 @@ func DownloadTable(db *sql.DB, table string, fieldsFile string, asTSV, asCSV, as
 
 // BuildSelectQuery builds a SELECT query for the given table and optional fields file.
 func BuildSelectQuery(table, fieldsFile string) (string, error) {
+	quotedTable := quoteTableIdentifier(table)
 	if fieldsFile != "" {
 		data, err := os.ReadFile(fieldsFile)
 		if err != nil {
@@ -94,7 +95,25 @@ func BuildSelectQuery(table, fieldsFile string) (string, error) {
 		if len(fields) == 0 {
 			return "", fmt.Errorf("no fields found in file: %s", fieldsFile)
 		}
-		return fmt.Sprintf("SELECT %s FROM [%s]", strings.Join(fields, ", "), table), nil
+		quotedFields := make([]string, len(fields))
+		for i, field := range fields {
+			quotedFields[i] = quoteColumnIdentifier(field)
+		}
+		return fmt.Sprintf("SELECT %s FROM %s", strings.Join(quotedFields, ", "), quotedTable), nil
 	}
-	return fmt.Sprintf("SELECT * FROM [%s]", table), nil
+	return fmt.Sprintf("SELECT * FROM %s", quotedTable), nil
+}
+
+func quoteTableIdentifier(table string) string {
+	parts := strings.Split(table, ".")
+	for i, part := range parts {
+		part = strings.Trim(part, "[]")
+		parts[i] = "[" + strings.ReplaceAll(part, "]", "]]") + "]"
+	}
+	return strings.Join(parts, ".")
+}
+
+func quoteColumnIdentifier(column string) string {
+	column = strings.Trim(column, "[]")
+	return "[" + strings.ReplaceAll(column, "]", "]]") + "]"
 }

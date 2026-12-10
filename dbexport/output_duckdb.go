@@ -28,8 +28,8 @@ func WriteDuckDBWithDeps(rows *sql.Rows, cols []string, table string, start time
 	if rows == nil {
 		return fmt.Errorf("rows is nil")
 	}
-	dbFile := "output.duckdb"
 	tableLower := strings.ToLower(table)
+	dbFile := fmt.Sprintf("%s.duckdb", tableLower)
 	duckdb, err := openDB("duckdb", dbFile)
 	if err != nil {
 		return fmt.Errorf("error opening DuckDB database: %w", err)

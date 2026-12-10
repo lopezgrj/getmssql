@@ -20,6 +20,11 @@ var downloadCmd = &cobra.Command{
 	Short: "Export data from a table",
 	Args:  cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
+		switch downloadFormat {
+		case "json", "tsv", "csv", "sqlite3", "duckdb":
+		default:
+			return fmt.Errorf("unsupported format %q: must be one of json, tsv, csv, sqlite3, duckdb", downloadFormat)
+		}
 		table := args[0]
 		asTSV := downloadFormat == "tsv"
 		asCSV := downloadFormat == "csv"
@@ -38,7 +43,7 @@ var downloadCmd = &cobra.Command{
 }
 
 func init() {
-	downloadCmd.Flags().StringVar(&downloadFields, "fields", "", "Comma-separated list of fields to export (optional)")
+	downloadCmd.Flags().StringVar(&downloadFields, "fields", "", "Text file containing fields to export, one per line (optional)")
 	downloadCmd.Flags().StringVar(&downloadFormat, "format", "json", "Export format: json, tsv, csv, sqlite3, duckdb")
 	downloadCmd.Flags().StringVar(&downloadDatabase, "database", "", "MSSQL database name (env: MSSQL_DATABASE)")
 	rootCmd.AddCommand(downloadCmd)

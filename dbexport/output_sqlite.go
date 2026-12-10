@@ -40,8 +40,8 @@ func WriteSQLiteWithDeps(rows Rows, cols []string, table string, start time.Time
 	if len(cols) == 0 {
 		return fmt.Errorf("columns is empty")
 	}
-	dbFile := "output.sqlite3"
 	tableLower := strings.ToLower(table)
+	dbFile := fmt.Sprintf("%s.sqlite3", tableLower)
 	sqliteDB, err := openSQLite("sqlite3", dbFile)
 	if err != nil {
 		return fmt.Errorf("error opening SQLite3 database: %w", err)
